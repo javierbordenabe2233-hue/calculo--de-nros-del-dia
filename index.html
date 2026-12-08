@@ -122,9 +122,9 @@ pre{white-space:pre-wrap;background:#f6f7f9;border:1px solid var(--line);border-
 <section class="card">
   <h2>2 · Vehículos y caminantes <small>carga manual o desde el listado PDF</small></h2>
   <div class="body">
-    <div class="row" style="margin-bottom:10px"><label style="display:inline-block;cursor:pointer;border:1px solid var(--navy);border-radius:8px;padding:8px 14px;font-weight:600;color:#fff;background:var(--navy)">📄 Cargar listado de tránsitos (PDF)<input type="file" accept=".pdf,application/pdf" multiple hidden id="filePdf"></label></div>
+    <div class="row" style="margin-bottom:10px"><label style="display:inline-block;cursor:pointer;border:1px solid var(--navy);border-radius:8px;padding:8px 14px;font-weight:600;color:#fff;background:var(--navy)">📄 Cargar listado de tránsitos (PDF)<input type="file" accept=".pdf,application/pdf" multiple hidden id="filePdf"></label><button class="sec" id="btnPdfReset" hidden style="font-size:13px">Borrar listado</button></div>
     <div class="status" id="stPdf" style="margin:0 0 8px"></div>
-    <p class="note" style="margin-top:0">Subí juntas las hojas del listado de Registros nacionales (Consulta por fecha y paso). Completa vehículos, caminantes y colectivos: en cada colectivo pone el Total del PDF en Pasajeros y deja Tripulantes en blanco para cargarlo a mano. No toca los números de las fotos del S.I.Ca.M.</p>
+    <p class="note" style="margin-top:0">Subí las hojas del listado de Registros nacionales (Consulta por fecha y paso): todas juntas o de a una, se van sumando. Completa vehículos, caminantes y colectivos: en cada colectivo pone el Total del PDF en Pasajeros y deja Tripulantes en blanco para cargarlo a mano. No toca los números de las fotos del S.I.Ca.M.</p>
     <table class="mini">
       <thead><tr><th style="text-align:left">Concepto</th><th>Entrada</th><th>Salida</th></tr></thead>
       <tbody id="vehBody"></tbody>
@@ -825,35 +825,60 @@ function tipoTransito(emp){
   if(/^TRANSITO ARGENTINA/.test(emp))return /\bP$/.test(emp)?'busArg':'camArg';
   return null;
 }
+// Las hojas se van sumando (en el celular se suelen subir de a una)
+function pdfEstado(){if(!S.pdf)S.pdf={reg:{},fecha:null,esperados:null,hojas:[]};return S.pdf;}
 async function cargarPdfs(files){
   const st=$('stPdf');st.className='status';st.textContent='Leyendo PDF…';
   try{
-    const reg={};let fecha=null,esperados=null,raros=[];
+    const P=pdfEstado();let raros=[];
     for(const f of files){
+      const reg={};let fecha=null,esperados=null;
       for(const L of await lineasPdf(f)){
         const fm=L.match(/Fecha desde:\s*(\d{2})\/(\d{2})\/(\d{4})/);if(fm)fecha=fm[3]+'-'+fm[2]+'-'+fm[1];
         const tm=L.match(/(\d+)\s+tránsitos en/i);if(tm)esperados=+tm[1];
         const r=parseTransito(L);if(r)reg[r.nro]=r;
       }
+      if(!Object.keys(reg).length){raros.push('“'+f.name+'” sin tránsitos');continue;}
+      // Si es de otro día, empieza un listado nuevo
+      if(fecha&&P.fecha&&fecha!==P.fecha){P.reg={};P.hojas=[];P.esperados=null;}
+      if(fecha)P.fecha=fecha;if(esperados)P.esperados=esperados;
+      Object.assign(P.reg,reg);if(!P.hojas.includes(f.name))P.hojas.push(f.name);
     }
-    const lista=Object.values(reg).sort((a,b)=>a.nro-b.nro);
+    const lista=Object.values(P.reg).sort((a,b)=>a.nro-b.nro);
     if(!lista.length)throw new Error('no encontré tránsitos; ¿es el listado de Registros nacionales?');
+    // Conservar los tripulantes ya cargados de cada colectivo (por matrícula)
+    const prev={};['e','s'].forEach(sd=>['chi','arg'].forEach(o=>(S[sd].bus[o]||[]).forEach(b=>{if(b.m&&b.t!=='')prev[sd+'|'+b.m]=b.t;})));
     const nueva=()=>({autos:0,camArg:0,camChi:0,cami:0,chi:[],arg:[]});const A={e:nueva(),s:nueva()};
-    lista.forEach(r=>{const a=A[r.dir==='ENTRADA'?'e':'s'],t=tipoTransito(r.emp);
+    lista.forEach(r=>{const sd=r.dir==='ENTRADA'?'e':'s',a=A[sd],t=tipoTransito(r.emp);
+      const bus=()=>({p:String(r.tot),t:prev[sd+'|'+r.mat]||'',m:r.mat});
       if(t==='auto')a.autos++;else if(t==='camArg')a.camArg++;else if(t==='camChi')a.camChi++;else if(t==='cami')a.cami+=r.tot;
-      else if(t==='busChi')a.chi.push({p:String(r.tot),t:'',m:r.mat});else if(t==='busArg')a.arg.push({p:String(r.tot),t:'',m:r.mat});
+      else if(t==='busChi')a.chi.push(bus());else if(t==='busArg')a.arg.push(bus());
       else raros.push(r.nro+' '+r.emp);});
     ['e','s'].forEach(sd=>{const a=A[sd],x=S[sd];
       x.autos=String(a.autos);x.camArg=String(a.camArg);x.camChi=String(a.camChi);x.cami=String(a.cami);x.bus={chi:a.chi,arg:a.arg};});
-    if(fecha){S.fecha=fecha;$('fecha').value=fecha;}
-    save();refreshInputs();buildBus();
-    const faltan=esperados&&lista.length<esperados?esperados-lista.length:0;
-    const res=sd=>{const a=A[sd];return `${a.autos} autos · ${a.camArg+a.camChi} camiones · ${a.chi.length+a.arg.length} colectivos · ${a.cami} caminantes`;};
-    st.className=(faltan||raros.length)?'status err':'status ok';
-    st.textContent=(faltan?`⚠ Faltan ${faltan} tránsitos de ${esperados}: ¿subiste todas las hojas? `:'')+(raros.length?'⚠ Sin clasificar: '+raros.join(', ')+'. ':'')+
-      `✓ ${lista.length} tránsitos${fecha?' del '+fmtFecha(fecha):''}. Entrada: ${res('e')}. Salida: ${res('s')}. Cargá los tripulantes de cada colectivo.`;
+    if(P.fecha){S.fecha=P.fecha;$('fecha').value=P.fecha;}
+    save();refreshInputs();buildBus();mostrarPdf(raros);
   }catch(e){st.className='status err';st.textContent='No pude leer el PDF ('+e.message+').';}
 }
+function mostrarPdf(raros){
+  const st=$('stPdf'),P=S.pdf;$('btnPdfReset').hidden=!(P&&P.hojas&&P.hojas.length);
+  if(!P||!P.hojas||!P.hojas.length){st.className='status';st.textContent='';return;}
+  const n=Object.keys(P.reg).length,faltan=P.esperados&&n<P.esperados?P.esperados-n:0;
+  const cnt=sd=>{const x=S[sd];return `${x.autos} autos · ${num(x.camArg)+num(x.camChi)} camiones · ${x.bus.chi.length+x.bus.arg.length} colectivos · ${x.cami} caminantes`;};
+  raros=raros||[];
+  st.className=(faltan||raros.length)?'status err':'status ok';
+  st.textContent=`${P.hojas.length} hoja${P.hojas.length>1?'s':''} cargada${P.hojas.length>1?'s':''} · ${n}${P.esperados?' de '+P.esperados:''} tránsitos${P.fecha?' del '+fmtFecha(P.fecha):''}. `+
+    (faltan?`⚠ Faltan ${faltan}: subí la hoja que falta y se suma. `:'✓ ')+(raros.length?'⚠ Sin clasificar: '+raros.join(', ')+'. ':'')+
+    `Entrada: ${cnt('e')}. Salida: ${cnt('s')}. Cargá los tripulantes de cada colectivo.`;
+}
+let pdfResetArmed=false;
+$('btnPdfReset').onclick=()=>{
+  const b=$('btnPdfReset');
+  if(!pdfResetArmed){pdfResetArmed=true;b.textContent='¿Seguro? tocá otra vez';setTimeout(()=>{pdfResetArmed=false;b.textContent='Borrar listado';},3500);return;}
+  pdfResetArmed=false;b.textContent='Borrar listado';S.pdf=null;save();mostrarPdf();
+  $('stPdf').className='status';$('stPdf').textContent='Listado borrado. Los números cargados quedan como están; podés subir el listado de nuevo.';
+};
+mostrarPdf();
 $('filePdf').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)cargarPdfs(fs);};
 // PDF recibidos desde el menú Compartir (Android, app instalada)
 (async()=>{
