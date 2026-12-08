@@ -844,24 +844,28 @@ async function cargarPdfs(files){
       if(fecha)P.fecha=fecha;if(esperados)P.esperados=esperados;
       Object.assign(P.reg,reg);if(!P.hojas.includes(f.name))P.hojas.push(f.name);
     }
-    const lista=Object.values(P.reg).sort((a,b)=>a.nro-b.nro);
-    if(!lista.length)throw new Error('no encontré tránsitos; ¿es el listado de Registros nacionales?');
-    // Conservar los tripulantes ya cargados de cada colectivo (por matrícula)
-    const prev={};['e','s'].forEach(sd=>['chi','arg'].forEach(o=>(S[sd].bus[o]||[]).forEach(b=>{if(b.m&&b.t!=='')prev[sd+'|'+b.m]=b.t;})));
-    const nueva=()=>({autos:0,camArg:0,camChi:0,cami:0,chi:[],arg:[],per:{sin:0,t7:0,t27:0,tdc:0,tdp:0}});const A={e:nueva(),s:nueva()};
-    lista.forEach(r=>{const sd=r.dir==='ENTRADA'?'e':'s',a=A[sd],t=tipoTransito(r.emp);
-      const bus=()=>({p:String(r.tot),t:prev[sd+'|'+r.mat]||'',m:r.mat});
-      // personas por compañía (lo mismo que muestra el S.I.Ca.M.): PARTICULAR=SIN, TAA camión=7, TAA colectivo=27, TDC, TDP
-      const per={auto:'sin',camArg:'t7',busArg:'t27',camChi:'tdc',busChi:'tdp'}[t];if(per)a.per[per]+=r.tot;
-      if(t==='auto')a.autos++;else if(t==='camArg')a.camArg++;else if(t==='camChi')a.camChi++;else if(t==='cami')a.cami+=r.tot;
-      else if(t==='busChi')a.chi.push(bus());else if(t==='busArg')a.arg.push(bus());
-      else raros.push(r.nro+' '+r.emp);});
-    ['e','s'].forEach(sd=>{const a=A[sd],x=S[sd];
-      x.autos=String(a.autos);x.camArg=String(a.camArg);x.camChi=String(a.camChi);x.cami=String(a.cami);x.bus={chi:a.chi,arg:a.arg};
-      Object.keys(a.per).forEach(k=>x[k]=String(a.per[k]));});
-    if(P.fecha){S.fecha=P.fecha;$('fecha').value=P.fecha;}
-    save();refreshInputs();buildBus();mostrarPdf(raros);
+    aplicarListado(raros);
   }catch(e){st.className='status err';st.textContent='No pude leer el PDF ('+e.message+').';}
+}
+function aplicarListado(raros){
+  const P=pdfEstado();raros=raros||[];
+  const lista=Object.values(P.reg).sort((a,b)=>a.nro-b.nro);
+  if(!lista.length)throw new Error('no encontré tránsitos; ¿es el listado de Registros nacionales?');
+  // Conservar los tripulantes ya cargados de cada colectivo (por matrícula)
+  const prev={};['e','s'].forEach(sd=>['chi','arg'].forEach(o=>(S[sd].bus[o]||[]).forEach(b=>{if(b.m&&b.t!=='')prev[sd+'|'+b.m]=b.t;})));
+  const nueva=()=>({autos:0,camArg:0,camChi:0,cami:0,chi:[],arg:[],per:{sin:0,t7:0,t27:0,tdc:0,tdp:0}});const A={e:nueva(),s:nueva()};
+  lista.forEach(r=>{const sd=r.dir==='ENTRADA'?'e':'s',a=A[sd],t=tipoTransito(r.emp);
+    const bus=()=>({p:String(r.tot),t:prev[sd+'|'+r.mat]||'',m:r.mat});
+    // personas por compañía (lo mismo que muestra el S.I.Ca.M.): PARTICULAR=SIN, TAA camión=7, TAA colectivo=27, TDC, TDP
+    const per={auto:'sin',camArg:'t7',busArg:'t27',camChi:'tdc',busChi:'tdp'}[t];if(per)a.per[per]+=r.tot;
+    if(t==='auto')a.autos++;else if(t==='camArg')a.camArg++;else if(t==='camChi')a.camChi++;else if(t==='cami')a.cami+=r.tot;
+    else if(t==='busChi')a.chi.push(bus());else if(t==='busArg')a.arg.push(bus());
+    else raros.push(r.nro+' '+r.emp);});
+  ['e','s'].forEach(sd=>{const a=A[sd],x=S[sd];
+    x.autos=String(a.autos);x.camArg=String(a.camArg);x.camChi=String(a.camChi);x.cami=String(a.cami);x.bus={chi:a.chi,arg:a.arg};
+    Object.keys(a.per).forEach(k=>x[k]=String(a.per[k]));});
+  if(P.fecha){S.fecha=P.fecha;$('fecha').value=P.fecha;}
+  P.v=2;save();refreshInputs();buildBus();mostrarPdf(raros);
 }
 function mostrarPdf(raros){
   const st=$('stPdf'),P=S.pdf;$('btnPdfReset').hidden=!(P&&P.hojas&&P.hojas.length);
@@ -881,7 +885,7 @@ $('btnPdfReset').onclick=()=>{
   pdfResetArmed=false;b.textContent='Borrar listado';S.pdf=null;save();mostrarPdf();
   $('stPdf').className='status';$('stPdf').textContent='Listado borrado. Los números cargados quedan como están; podés subir el listado de nuevo.';
 };
-mostrarPdf();
+if(S.pdf&&S.pdf.reg&&Object.keys(S.pdf.reg).length&&S.pdf.v!==2){try{aplicarListado();}catch(e){mostrarPdf();}}else mostrarPdf();
 $('filePdf').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)cargarPdfs(fs);};
 // PDF recibidos desde el menú Compartir (Android, app instalada)
 (async()=>{
