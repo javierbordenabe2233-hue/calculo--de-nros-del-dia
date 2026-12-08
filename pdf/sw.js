@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app y abrirla sin conexión.
-const CACHE = 'numeros-ss-pdf-v2';
+const CACHE = 'numeros-ss-pdf-v3';
 const SHARE = 'compartidos-pdf';
 const LOCAL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const CDN = [

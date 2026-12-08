@@ -21,6 +21,8 @@ Los datos del día se guardan en el navegador de cada compu.
 Con el botón **⬇ Instalar app** (arriba de todo) se instala en la compu o en el celular (Chrome, Edge o Android). En iPhone/iPad: Safari → Compartir → "Agregar a pantalla de inicio". En Android, instalada, aparece en el menú **Compartir**: se seleccionan juntas las hojas del listado en PDF (en Archivos, Adobe, etc.), Compartir → **Números SS**, y la app se abre y las carga sola. Instalada, se abre en su propia ventana y funciona sin conexión, salvo la lectura de fotos.
 
 ## Versión solo PDF (`/pdf/`)
+
+Se abre desde el botón verde **⬇ Instalar la nueva versión (solo PDF)** de la app principal. Arriba de todo tiene su propio botón **⬇ Instalar app (versión PDF)**.
 App más simple, solo con el listado de tránsitos en PDF (sin fotos ni capturas):
 https://javierbordenabe2233-hue.github.io/calculo--de-nros-del-dia/pdf/
 
