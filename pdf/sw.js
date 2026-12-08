@@ -1,7 +1,7 @@
 // Service worker: permite instalar la app y abrirla sin conexión.
-const CACHE = 'numeros-ss-pdf-v1';
+const CACHE = 'numeros-ss-pdf-v2';
 const SHARE = 'compartidos-pdf';
-const LOCAL = ['./', './index.html', './manifest.webmanifest', '../icons/icon-192.png', '../icons/icon-512.png'];
+const LOCAL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const CDN = [
   'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
   'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js',
