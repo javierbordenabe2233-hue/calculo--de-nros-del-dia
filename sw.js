@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app y abrirla sin conexión.
-const CACHE = 'numeros-ss-v13';
+const CACHE = 'numeros-ss-v14';
 const SHARE = 'compartidos';
 const LOCAL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const CDN = [
@@ -16,11 +16,13 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== SHARE).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('numeros-ss-v') && k !== CACHE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
+  // La app de /pdf/ tiene su propio service worker
+  if (new URL(req.url).pathname.includes('/pdf/')) return;
   // PDF compartidos desde otra app (menú Compartir de Android): se guardan y se abre la app para leerlos.
   if (req.method === 'POST' && new URL(req.url).pathname.endsWith('/compartir')) {
     e.respondWith((async () => {

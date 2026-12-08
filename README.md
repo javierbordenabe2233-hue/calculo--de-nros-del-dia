@@ -19,3 +19,11 @@ Los datos del día se guardan en el navegador de cada compu.
 
 ## Instalar
 Con el botón **⬇ Instalar app** (arriba de todo) se instala en la compu o en el celular (Chrome, Edge o Android). En iPhone/iPad: Safari → Compartir → "Agregar a pantalla de inicio". En Android, instalada, aparece en el menú **Compartir**: se seleccionan juntas las hojas del listado en PDF (en Archivos, Adobe, etc.), Compartir → **Números SS**, y la app se abre y las carga sola. Instalada, se abre en su propia ventana y funciona sin conexión, salvo la lectura de fotos.
+
+## Versión solo PDF (`/pdf/`)
+App más simple, solo con el listado de tránsitos en PDF (sin fotos ni capturas):
+https://javierbordenabe2233-hue.github.io/calculo--de-nros-del-dia/pdf/
+
+- Se instala aparte, con su propio botón **Instalar**, y guarda sus datos por separado de la app principal.
+- Tiene botones para mandar por WhatsApp el PDF de Gendarmería, el Excel y el resumen en texto.
+- En Android, con la app instalada, el listado se le puede compartir desde el menú Compartir.

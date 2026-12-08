@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f2a44">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Números SS PDF">
+<title>Números del día (PDF) · Paso San Sebastián</title>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+<style>
+:root{--navy:#1f2a44;--navy2:#2c3a5c;--red:#c62828;--red-soft:#fdecea;--bg:#f3f4f7;--line:#d5d9e2;--ink:#1b1f29;--mute:#6b7385;--ok:#2e7d32;--warn:#b26a00}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:var(--navy);color:#fff;padding:16px 18px}
+header h1{margin:0;font-size:19px;letter-spacing:.3px}
+header .sub{display:flex;gap:10px;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:13px;opacity:.95}
+header input{font:inherit;padding:4px 8px;border-radius:6px;border:0}
+main{max-width:980px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.card>h2{margin:0;background:var(--navy2);color:#fff;font-size:15px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center}
+.card>h2 small{font-weight:400;opacity:.8;font-size:12px}
+.body{padding:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:10px;text-align:center;cursor:pointer;background:#fafbfc;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;position:relative}
+.drop img{max-width:100%;max-height:170px;border-radius:6px}
+.drop .lbl{font-weight:700}
+.drop .hint{font-size:12px;color:var(--mute)}
+.side-title{font-weight:800;font-size:13px;letter-spacing:.5px;padding:4px 10px;border-radius:5px;display:inline-block;margin-bottom:8px;color:#fff}
+.t-e{background:var(--ok)}.t-s{background:var(--red)}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid var(--line);padding:6px 8px;text-align:center}
+th{background:var(--navy);color:#fff;font-size:12px;font-weight:700}
+td.l{text-align:left;font-weight:600;background:#f0f2f6}
+input.n{width:100%;max-width:90px;font:inherit;font-weight:700;text-align:center;padding:6px 4px;border:1px solid var(--line);border-radius:6px}
+input.n:focus{outline:2px solid #5b7bd5;border-color:transparent}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid var(--navy);background:var(--navy);color:#fff;padding:8px 14px;font-weight:600}
+button.sec{background:#fff;color:var(--navy)}
+button.wa{background:#1fa855;border-color:#1fa855}
+button.red{background:var(--red);border-color:var(--red)}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.status{font-size:13px;color:var(--mute);margin-top:6px;min-height:18px}
+.status.err{color:var(--red)}.status.ok{color:var(--ok)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{background:#e7eaf0;color:var(--navy);border:0}
+.tab.on.e{background:var(--ok);color:#fff}.tab.on.s{background:var(--red);color:#fff}
+.busgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:700px){.busgrid{grid-template-columns:1fr}}
+.bushead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.bushead b{font-size:13px}
+.cnt{display:flex;align-items:center;gap:6px;font-size:13px}
+.cnt input{width:60px}
+.foot td{background:var(--red);color:#fff;font-weight:800}
+.check{margin-top:10px;padding:8px 10px;border-radius:8px;font-size:13px}
+.check.ok{background:#e8f5e9;color:var(--ok)}.check.bad{background:#fff4e0;color:var(--warn)}
+.res td{font-weight:700;color:#7a1414;background:var(--red-soft);font-size:16px}
+.res td.l{color:var(--ink);background:#f0f2f6;font-size:14px}
+.res tr.tot td{background:var(--red);color:#fff}
+#gend{background:#fff}
+#gend .gh{background:var(--navy);color:#fff;text-align:center;padding:14px 10px}
+#gend .gh b{font-size:18px;display:block}
+#gend .gh span{font-size:12px;opacity:.9}
+#gend .gb{padding:16px}
+#gend .gf{text-align:center;font-size:11px;color:var(--mute);padding:0 0 12px}
+.note{font-size:12px;color:var(--mute);margin-top:8px;line-height:1.45}
+.mini td,.mini th{padding:5px 6px;font-size:13px}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:700px){.three{grid-template-columns:1fr}}
+pre{white-space:pre-wrap;background:#f6f7f9;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:13px;margin:10px 0 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>Números del día · Paso San Sebastián <small style="font-weight:400;font-size:13px;opacity:.8">desde el listado PDF</small></h1>
+  <div class="sub">Fecha <input type="date" id="fecha"> <button class="sec" id="btnReset" style="padding:4px 10px;font-size:13px">Nuevo día (borrar)</button>
+    <span id="fechaAsk" hidden style="background:#fff;color:var(--ink);border-radius:8px;padding:4px 8px;font-size:13px">¿Empezar de cero con esta fecha? <button class="red" id="fechaSi" style="padding:3px 10px;font-size:13px">Sí, borrar todo</button> <button class="sec" id="fechaNo" style="padding:3px 10px;font-size:13px">No, solo cambiar la fecha</button></span> <button class="red" id="btnInstall" hidden style="padding:4px 12px;font-size:13px;border-color:#fff">⬇ Instalar app</button></div>
+  <div id="installHelp" hidden style="margin-top:8px;font-size:13px;background:#fff;color:var(--ink);border-radius:8px;padding:8px 10px"></div>
+</header>
+<main>
+
+<!-- 1. LISTADO PDF -->
+<section class="card">
+  <h2>1 · Listado de tránsitos (PDF) <small>Registros nacionales · Consulta por fecha y paso</small></h2>
+  <div class="body">
+    <div class="row" style="margin-bottom:10px"><label style="display:inline-block;cursor:pointer;border:1px solid var(--navy);border-radius:8px;padding:10px 16px;font-weight:600;color:#fff;background:var(--navy)">📄 Cargar listado (PDF)<input type="file" accept=".pdf,application/pdf" multiple hidden id="filePdf"></label><button class="sec" id="btnPdfReset" hidden style="font-size:13px">Borrar listado</button></div>
+    <div class="status" id="stPdf" style="margin:0 0 8px"></div>
+    <p class="note" style="margin-top:0">Subí las hojas del listado todas juntas o de a una: se van sumando. Completa las personas por compañía, los vehículos, los caminantes y los colectivos. En cada colectivo pone el Total del PDF en Pasajeros: los <b>tripulantes</b> los cargás a mano en el punto 3. En Android también podés compartir el PDF a esta app desde el menú Compartir (con la app instalada).</p>
+    <table class="mini" style="margin-top:8px">
+      <thead><tr><th style="text-align:left">Personas por compañía (etiqueta)</th><th>Entrada</th><th>Salida</th><th>Va a</th></tr></thead>
+      <tbody id="sicamBody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 2. VEHÍCULOS -->
+<section class="card">
+  <h2>2 · Vehículos y caminantes <small>del listado PDF (se pueden corregir)</small></h2>
+  <div class="body">
+    <table class="mini">
+      <thead><tr><th style="text-align:left">Concepto</th><th>Entrada</th><th>Salida</th></tr></thead>
+      <tbody id="vehBody"></tbody>
+    </table>
+    <p class="note">Los colectivos se cuentan solos desde el punto 3.</p>
+  </div>
+</section>
+
+<!-- 3. COLECTIVOS -->
+<section class="card">
+  <h2>3 · Colectivos <small>pasajeros y tripulantes de cada uno</small></h2>
+  <div class="body">
+    <div class="tabs"><button class="tab e on" data-tab="e">Entrada</button><button class="tab s" data-tab="s">Salida</button></div>
+    <div class="busgrid" id="busArea"></div>
+    <div id="busCheck"></div>
+  </div>
+</section>
+
+<!-- 4. RESULTADOS -->
+<section class="card">
+  <h2>4 · Ingresos, egresos y totales</h2>
+  <div class="body">
+    <div class="grid2">
+      <div><div class="side-title" style="background:var(--navy)">INGRESOS Y EGRESOS</div><table class="res" id="ieTable"></table></div>
+      <div><div class="side-title" style="background:var(--red)">TOTAL DE PERSONAS · PLANILLA DIARIA</div><table class="res" id="totTable"></table></div>
+    </div>
+    <div class="three" style="margin-top:14px" id="detalle"></div>
+  </div>
+</section>
+
+<section class="card">
+  <h2>5 · Grilla para Gendarmería</h2>
+  <div class="body">
+    <div id="gend">
+      <div class="gh"><b>NÚMEROS PARA GENDARMERÍA</b><span id="gendSub"></span></div>
+      <div class="gb"><table class="res" id="gendTable"></table></div>
+      <div class="gf">Migraciones · Delegación Tierra del Fuego · Fuente: S.I.Ca.M.</div>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="red" id="btnPng">🖨 Descargar PDF para imprimir</button>
+      <button class="sec" id="btnCopy">Copiar texto</button>
+      <button class="wa" id="btnWaPdf">📲 Enviar PDF por WhatsApp</button>
+      <button class="wa" id="btnWaTxt">💬 Enviar resumen por WhatsApp</button>
+    </div>
+    <div class="status" id="stOut"></div>
+    <pre id="txtOut" hidden></pre>
+  </div>
+</section>
+
+<section class="card">
+  <h2>6 · Planilla estadístico mensual <small>Excel para enviar por correo</small></h2>
+  <div class="body">
+    <div class="row" style="margin-bottom:10px;font-size:13px">
+      Tasa por camión chileno (TDC) $ <input type="number" class="n" id="tasaTdc" style="max-width:100px">
+      &nbsp; Tasa por colectivo chileno $ <input type="number" class="n" id="tasaBus" style="max-width:100px">
+    </div>
+    <table class="mini" id="planTable"></table>
+    <div class="row" style="margin-top:12px">
+      <button class="red" id="btnXlsx">Descargar Excel</button>
+      <button class="sec" id="btnCol">Copiar columna del día</button>
+      <button class="wa" id="btnWaXlsx">📲 Enviar Excel por WhatsApp</button>
+    </div>
+    <div class="status" id="stPlan"></div>
+    <p class="note">"Copiar columna del día" copia los 29 valores (desde la fecha hasta la última tasa) en una sola columna: en tu Excel mensual hacé clic en la celda de la fecha (fila 1) de la columna del día y pegá.</p>
+  </div>
+</section>
+
+</main>
+<script>
+const SICAM_ROWS=[
+  {k:'sin',name:'PARTICULAR',tag:'SIN',to:'AUTO'},
+  {k:'t7',name:'TRÁNSITO ARGENTINA',tag:'7',to:'CAMIÓN'},
+  {k:'t27',name:'TRÁNSITO ARGENTINA',tag:'27',to:'BUS'},
+  {k:'tdc',name:'TRANSPORTE DE CARGA',tag:'TDC',to:'CAMIÓN'},
+  {k:'tdp',name:'TRANSPORTE DE PASAJEROS',tag:'TDP',to:'BUS'}
+];
+const VEH_ROWS=[
+  {k:'autos',name:'Autos particulares (vehículos)'},
+  {k:'camArg',name:'Camiones argentinos (vehículos)'},
+  {k:'camChi',name:'Camiones chilenos (vehículos)'},
+  {k:'cami',name:'Caminantes (personas → OTROS)'}
+];
+function hoy(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+const blankSide=()=>({sin:'',t7:'',t27:'',tdc:'',tdp:'',autos:'',camArg:'',camChi:'',cami:'',bus:{chi:[],arg:[]}});
+let S={fecha:hoy(),e:blankSide(),s:blankSide()};
+let tab='e';
+const KEY='numeros-dia-ss-pdf-v1';
+try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&d.e&&d.s)S=d;}catch(e){}
+if(!S.fecha||S.fecha>hoy())S.fecha=hoy();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const num=v=>{const n=parseInt(v,10);return isNaN(n)?0:n};
+const $=id=>document.getElementById(id);
+
+function numInput(side,key,ph){
+  const i=document.createElement('input');i.type='number';i.inputMode='numeric';i.min=0;i.className='n';
+  i.value=S[side][key];if(ph!==undefined)i.placeholder=ph;
+  i.oninput=()=>{S[side][key]=i.value;save();recalc();};
+  i.dataset.side=side;i.dataset.key=key;
+  return i;
+}
+function buildSicam(){
+  const tb=$('sicamBody');tb.innerHTML='';
+  SICAM_ROWS.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="l">${r.name} <span style="color:var(--mute);font-weight:400">(${r.tag})</span></td><td></td><td></td><td style="font-size:12px;color:var(--mute)">${r.to}</td>`;
+    tr.children[1].append(numInput('e',r.k));tr.children[2].append(numInput('s',r.k));
+    tb.append(tr);
+  });
+}
+function buildVeh(){
+  const tb=$('vehBody');tb.innerHTML='';
+  VEH_ROWS.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="l">${r.name}</td><td></td><td></td>`;
+    tr.children[1].append(numInput('e',r.k));tr.children[2].append(numInput('s',r.k));
+    tb.append(tr);
+  });
+}
+function refreshInputs(){document.querySelectorAll('input.n[data-key]').forEach(i=>{i.value=S[i.dataset.side][i.dataset.key];});}
+
+/* ---- Colectivos ---- */
+function buildBus(){
+  const area=$('busArea');area.innerHTML='';
+  [['chi','COLECTIVOS CHILE'],['arg','COLECTIVOS ARG']].forEach(([o,title])=>{
+    const list=S[tab].bus[o];
+    const box=document.createElement('div');
+    const head=document.createElement('div');head.className='bushead';
+    head.innerHTML=`<b>${title}</b>`;
+    const c=document.createElement('label');c.className='cnt';c.textContent='¿Cuántos? ';
+    const ci=document.createElement('input');ci.type='number';ci.min=0;ci.max=60;ci.className='n';ci.inputMode='numeric';ci.value=list.length||'';
+    ci.onchange=()=>{let n=Math.max(0,Math.min(60,num(ci.value)));while(list.length<n)list.push({p:'',t:''});list.length=n;save();buildBus();recalc();};
+    c.append(ci);head.append(c);box.append(head);
+    const t=document.createElement('table');t.className='mini';
+    t.innerHTML=`<thead><tr><th>#</th><th>Pasajeros<br><small style="font-weight:400">(con tripulantes)</small></th><th>Tripulantes</th></tr></thead>`;
+    const tb=document.createElement('tbody');
+    list.forEach((b,ix)=>{
+      const tr=document.createElement('tr');tr.innerHTML=`<td>${ix+1}${b.m?`<br><small style="color:var(--mute)">${b.m}</small>`:''}</td><td></td><td></td>`;
+      ['p','t'].forEach((f,j)=>{const i=document.createElement('input');i.type='number';i.min=0;i.className='n';i.inputMode='numeric';i.value=b[f];
+        i.oninput=()=>{b[f]=i.value;save();recalc();};tr.children[j+1].append(i);});
+      tb.append(tr);
+    });
+    if(!list.length){const tr=document.createElement('tr');tr.innerHTML=`<td colspan="3" style="color:var(--mute);font-size:13px">Sin colectivos</td>`;tb.append(tr);}
+    t.append(tb);
+    const tf=document.createElement('tfoot');tf.className='foot';tf.id='foot-'+o;t.append(tf);
+    box.append(t);area.append(box);
+  });
+  recalc();
+}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===b));buildBus();});
+
+/* ---- Cálculo ---- */
+function calc(side){
+  const x=S[side];
+  // En cada colectivo, 'Pasajeros' se carga CON los tripulantes incluidos: tot = cargado, p = tot - tripulantes
+  const busSum=o=>{const r=x.bus[o].reduce((a,b)=>({n:a.n+1,tot:a.tot+num(b.p),t:a.t+num(b.t)}),{n:0,tot:0,t:0});r.p=r.tot-r.t;return r;};
+  const chi=busSum('chi'),arg=busSum('arg');
+  const pAuto=num(x.sin),pBus=num(x.t27)+num(x.tdp),pCam=num(x.t7)+num(x.tdc),pOtros=num(x.cami);
+  const total=pAuto+pBus+pCam+pOtros;
+  const busTrip=chi.t+arg.t,busPax=chi.p+arg.p,busN=chi.n+arg.n;
+  const trip=pCam+busTrip;
+  const camChi=x.camChi===''?num(x.tdc):num(x.camChi);
+  const vAuto=num(x.autos),vBus=busN,vCam=num(x.camArg)+camChi;
+  return {chi,arg,pAuto,pBus,pCam,pOtros,total,busTrip,busPax,busN,trip,pax:total-trip,
+    vAuto,vBus,vCam,vTot:vAuto+vBus+vCam,camChi,camArgP:num(x.t7),camChiP:num(x.tdc),camArgV:num(x.camArg)};
+}
+function recalc(){
+  const E=calc('e'),Sa=calc('s'),C={e:E,s:Sa};
+  // footers colectivos
+  const cur=C[tab];
+  ['chi','arg'].forEach(o=>{const f=$('foot-'+o);if(f){const v=cur[o];f.innerHTML=`<tr><td>CANT ${v.n}</td><td>PAX ${v.tot}<br><small>${v.p} sin trip.</small></td><td>TRIP ${v.t}</td></tr>`;}});
+  const bc=$('busCheck');
+  const sic=cur.pBus,grid=cur.chi.tot+cur.arg.tot;
+  if(cur.busN===0&&sic===0)bc.innerHTML='';
+  else if(sic===grid)bc.innerHTML=`<div class="check ok">✓ Personas en colectivos = ${grid} (${cur.busPax} pasajeros + ${cur.busTrip} tripulantes), coincide con S.I.Ca.M. (TDP + TAA 27 = ${sic}).</div>`;
+  else bc.innerHTML=`<div class="check bad">⚠ La grilla suma ${grid} personas (${cur.busPax} pasajeros + ${cur.busTrip} tripulantes) y el S.I.Ca.M. marca ${sic} en colectivos (TDP + TAA 27). Diferencia: ${grid-sic>0?'+':''}${grid-sic}.</div>`;
+
+  $('ieTable').innerHTML=`
+   <thead><tr><th style="text-align:left"></th><th>INGRESOS</th><th>EGRESOS</th></tr></thead>
+   <tbody>
+    <tr><td class="l">PASAJEROS</td><td>${E.pax}</td><td>${Sa.pax}</td></tr>
+    <tr><td class="l">TRIPULANTES</td><td>${E.trip}</td><td>${Sa.trip}</td></tr>
+    <tr><td class="l">VEHÍCULOS</td><td>${E.vTot}</td><td>${Sa.vTot}</td></tr>
+   </tbody>`;
+  $('totTable').innerHTML=`
+   <thead><tr><th style="text-align:left"></th><th>PERSONAS</th></tr></thead>
+   <tbody>
+    <tr><td class="l">ENTRADA</td><td>${E.total}</td></tr>
+    <tr><td class="l">SALIDA</td><td>${Sa.total}</td></tr>
+    <tr class="tot"><td class="l" style="background:var(--red);color:#fff">TOTAL DEL DÍA</td><td>${E.total+Sa.total}</td></tr>
+   </tbody>`;
+
+  $('detalle').innerHTML=
+   miniBox('CAMIONES ARGENTINOS',[['Entrada',E.camArgP,E.camArgV],['Salida',Sa.camArgP,Sa.camArgV]])+
+   miniBox('CAMIONES CHILENOS',[['Entrada',E.camChiP,E.camChi],['Salida',Sa.camChiP,Sa.camChi]])+
+   miniBox('PARTICULARES',[['Entrada',E.pAuto,E.vAuto],['Salida',Sa.pAuto,Sa.vAuto]])+
+   miniBox('COLECTIVOS CHILE',[['Entrada',E.chi.p+' pax + '+E.chi.t+' trip',E.chi.n],['Salida',Sa.chi.p+' pax + '+Sa.chi.t+' trip',Sa.chi.n]])+
+   miniBox('COLECTIVOS ARG',[['Entrada',E.arg.p+' pax + '+E.arg.t+' trip',E.arg.n],['Salida',Sa.arg.p+' pax + '+Sa.arg.t+' trip',Sa.arg.n]])+
+   `<div><table class="mini"><thead><tr><th colspan="2">CAMINANTES</th></tr></thead><tbody><tr><td class="l">Entrada</td><td><b>${E.pOtros}</b></td></tr><tr><td class="l">Salida</td><td><b>${Sa.pOtros}</b></td></tr></tbody></table></div>`;
+
+  const b=v=>v===0?'':v;
+  $('gendTable').innerHTML=`
+   <thead><tr><th></th><th colspan="2">VEHÍCULOS</th><th colspan="2">PASAJEROS</th></tr>
+   <tr><th></th><th>ENTRADA</th><th>SALIDA</th><th>ENTRADA</th><th>SALIDA</th></tr></thead>
+   <tbody>
+    <tr><td class="l">AUTO</td><td>${E.vAuto}</td><td>${Sa.vAuto}</td><td>${E.pAuto}</td><td>${Sa.pAuto}</td></tr>
+    <tr><td class="l">BUS</td><td>${E.vBus}</td><td>${Sa.vBus}</td><td>${E.pBus}</td><td>${Sa.pBus}</td></tr>
+    <tr><td class="l">CAMIÓN</td><td>${E.vCam}</td><td>${Sa.vCam}</td><td>${E.pCam}</td><td>${Sa.pCam}</td></tr>
+    <tr><td class="l">OTROS</td><td></td><td></td><td>${b(E.pOtros)}</td><td>${b(Sa.pOtros)}</td></tr>
+    <tr class="tot"><td class="l" style="background:var(--red);color:#fff">TOTAL</td><td>${E.vTot}</td><td>${Sa.vTot}</td><td>${E.total}</td><td>${Sa.total}</td></tr>
+   </tbody>`;
+  $('gendSub').textContent='Paso San Sebastián (Ushuaia) · Fecha: '+fmtFecha(S.fecha);
+  window._C=C;
+}
+function miniBox(title,rows){
+  return `<div><table class="mini"><thead><tr><th colspan="3">${title}</th></tr><tr><th></th><th>Personas</th><th>Vehículos</th></tr></thead><tbody>${
+    rows.map(r=>`<tr><td class="l">${r[0]}</td><td><b>${r[1]}</b></td><td><b>${r[2]}</b></td></tr>`).join('')}</tbody></table></div>`;
+}
+function fmtFecha(f){if(!f)return'';const [y,m,d]=f.split('-');return `${d}/${m}/${y}`;}
+
+/* ---- Fecha / reset ---- */
+// Borra todo (PDF del listado, colectivos y vehículos) para empezar un día nuevo
+function resetTodo(fecha){
+  S={fecha:fecha||hoy(),e:blankSide(),s:blankSide(),cfg:S.cfg};save();
+  $('fecha').value=S.fecha;
+  refreshInputs();buildBus();
+  if(typeof mostrarPdf==='function')mostrarPdf();
+}
+$('fecha').value=S.fecha;
+$('fecha').onchange=e=>{
+  const nueva=e.target.value,vieja=S.fecha;if(!nueva||nueva===vieja)return;
+  const hayDatos=JSON.stringify([S.e,S.s])!==JSON.stringify([blankSide(),blankSide()])||(S.pdf&&S.pdf.hojas&&S.pdf.hojas.length);
+  if(!hayDatos){S.fecha=nueva;save();recalc();return;}
+  const ask=$('fechaAsk');ask.hidden=false;
+  $('fechaSi').onclick=()=>{ask.hidden=true;resetTodo(nueva);};
+  $('fechaNo').onclick=()=>{ask.hidden=true;S.fecha=nueva;save();recalc();};
+};
+let resetArmed=false;
+$('btnReset').onclick=()=>{
+  if(!resetArmed){resetArmed=true;$('btnReset').textContent='¿Seguro? tocá otra vez';setTimeout(()=>{resetArmed=false;$('btnReset').textContent='Nuevo día (borrar)';},3500);return;}
+  resetArmed=false;$('btnReset').textContent='Nuevo día (borrar)';$('fechaAsk').hidden=true;
+  resetTodo(hoy());
+};
+
+/* ---- Salidas ---- */
+function texto(){
+  const {e:E,s:Sa}=window._C;
+  return `NÚMEROS ${fmtFecha(S.fecha)} – PASO SAN SEBASTIÁN
+INGRESOS: Pasajeros ${E.pax} · Tripulantes ${E.trip} · Vehículos ${E.vTot}
+EGRESOS: Pasajeros ${Sa.pax} · Tripulantes ${Sa.trip} · Vehículos ${Sa.vTot}
+TOTAL PERSONAS: Entrada ${E.total} · Salida ${Sa.total} · Día ${E.total+Sa.total}
+
+VEHÍCULOS (Ent / Sal)
+Auto ${E.vAuto} / ${Sa.vAuto}
+Bus ${E.vBus} / ${Sa.vBus}
+Camión ${E.vCam} / ${Sa.vCam}
+Total ${E.vTot} / ${Sa.vTot}
+
+PERSONAS (Ent / Sal)
+Auto ${E.pAuto} / ${Sa.pAuto}
+Bus ${E.pBus} / ${Sa.pBus}
+Camión ${E.pCam} / ${Sa.pCam}
+Otros ${E.pOtros} / ${Sa.pOtros}
+Total ${E.total} / ${Sa.total}`;
+}
+$('btnCopy').onclick=async()=>{
+  const t=texto(),out=$('txtOut');out.textContent=t;out.hidden=false;
+  try{await navigator.clipboard.writeText(t);$('stOut').className='status ok';$('stOut').textContent='✓ Texto copiado.';}
+  catch(e){$('stOut').className='status';$('stOut').textContent='No se pudo copiar automático: seleccioná el texto de abajo y copialo.';}
+};
+// PDF A4 con la grilla para Gendarmería (mismo diseño que el PDF original)
+function pdfGendarmeria(jsPDF,C,fecha){
+  const {e:E,s:Sa}=C;const doc=new jsPDF({unit:'mm',format:'a4'});const W=210;
+  const NAVY=[31,42,68],RED=[198,40,40],SOFT=[253,236,234],DARK=[122,20,20],LBL=[240,242,246];
+  doc.setFillColor(...NAVY);doc.rect(0,0,W,30,'F');
+  doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('NÚMEROS PARA GENDARMERÍA',W/2,15,{align:'center'});
+  doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('Paso San Sebastián (Ushuaia)   ·   Fecha: '+fecha,W/2,23,{align:'center'});
+  const v=x=>x===0||x===null?'':String(x);
+  const body=[['AUTO',E.vAuto,Sa.vAuto,E.pAuto,Sa.pAuto],['BUS',E.vBus,Sa.vBus,E.pBus,Sa.pBus],['CAMIÓN',E.vCam,Sa.vCam,E.pCam,Sa.pCam],
+    ['OTROS','','',v(E.pOtros),v(Sa.pOtros)],['TOTAL',E.vTot,Sa.vTot,E.total,Sa.total]].map(r=>r.map(String));
+  doc.autoTable({
+    startY:48,margin:{left:18,right:18},theme:'grid',
+    head:[[{content:'',rowSpan:2},{content:'VEHÍCULOS',colSpan:2},{content:'PASAJEROS',colSpan:2}],['ENTRADA','SALIDA','ENTRADA','SALIDA']],
+    body,
+    styles:{font:'helvetica',fontSize:12,halign:'center',valign:'middle',cellPadding:4,lineColor:[180,186,198],lineWidth:0.3},
+    headStyles:{fillColor:NAVY,textColor:255,fontStyle:'bold',fontSize:10},
+    bodyStyles:{fillColor:SOFT,textColor:DARK,fontStyle:'bold'},
+    columnStyles:{0:{halign:'left',fillColor:LBL,textColor:[27,31,41],cellWidth:38}},
+    didParseCell:d=>{if(d.section==='body'&&d.row.index===4){d.cell.styles.fillColor=RED;d.cell.styles.textColor=255;}},
+  });
+  doc.setTextColor(130);doc.setFontSize(8);doc.setFont('helvetica','normal');
+  doc.text('Migraciones · Delegación Tierra del Fuego · Fuente: S.I.Ca.M.',W/2,doc.lastAutoTable.finalY+10,{align:'center'});
+  return doc;
+}
+$('btnPng').onclick=async()=>{
+  const st=$('stOut');st.className='status';st.textContent='Generando PDF…';
+  try{
+    if(!window.jspdf)throw new Error('no cargó la librería de PDF; revisá la conexión');
+    const doc=pdfGendarmeria(window.jspdf.jsPDF,window._C,fmtFecha(S.fecha));
+    const blob=doc.output('blob');
+    const name='Gendarmeria_'+fmtFecha(S.fecha).replace(/\//g,'-')+'.pdf';
+    const dl=await (window.claude&&claude.use?claude.use('downloads'):null);
+    if(dl){await dl.save({filename:name,data:blob});st.className='status ok';st.textContent='✓ PDF listo: '+name;return;}
+    // Abre el PDF en una pestaña nueva para imprimir; si el navegador lo bloquea, lo descarga
+    const url=URL.createObjectURL(blob);const w=window.open(url,'_blank');
+    if(!w)bajar(blob,name);
+    st.className='status ok';st.textContent=w?'✓ PDF abierto en otra pestaña: imprimilo con Ctrl+P (o el ícono de impresora).':'✓ PDF descargado: '+name;
+  }catch(e){st.className='status err';st.textContent='No se pudo generar el PDF ('+(e&&e.message||'error')+').';}
+};
+
+/* ---- Descargar / enviar por WhatsApp ---- */
+function bajar(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}
+// En el celular abre el menú Compartir con el archivo (elegís WhatsApp); en la compu lo descarga para adjuntarlo
+async function compartir(blob,name,st){
+  const file=new File([blob],name,{type:blob.type});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:name,text:'Números del '+fmtFecha(S.fecha)+' – Paso San Sebastián'});st.className='status ok';st.textContent='✓ Enviado: '+name;}
+    catch(e){if(e&&e.name==='AbortError'){st.className='status';st.textContent='Envío cancelado.';}else{bajar(blob,name);st.className='status ok';st.textContent='No se pudo abrir Compartir: lo descargué ('+name+') para que lo adjuntes en WhatsApp.';}}
+  }else{bajar(blob,name);st.className='status ok';st.textContent='✓ Descargado '+name+'. Adjuntalo en WhatsApp (en la compu: WhatsApp Web → clip → Documento).';}
+}
+const nombreArch=(pre,ext)=>pre+'_'+fmtFecha(S.fecha).replace(/\//g,'-')+'.'+ext;
+$('btnWaPdf').onclick=async()=>{
+  const st=$('stOut');st.className='status';st.textContent='Generando PDF…';
+  try{if(!window.jspdf)throw new Error('no cargó la librería de PDF; revisá la conexión');
+    await compartir(pdfGendarmeria(window.jspdf.jsPDF,window._C,fmtFecha(S.fecha)).output('blob'),nombreArch('Gendarmeria','pdf'),st);}
+  catch(e){st.className='status err';st.textContent='No se pudo generar el PDF ('+(e&&e.message||'error')+').';}
+};
+$('btnWaTxt').onclick=()=>{
+  const url='https://wa.me/?text='+encodeURIComponent(texto());
+  const a=document.createElement('a');a.href=url;a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove();
+};
+$('btnWaXlsx').onclick=async()=>{
+  const st=$('stPlan');st.className='status';st.textContent='Generando Excel…';
+  try{if(!window.ExcelJS)throw new Error('no cargó la librería de Excel');
+    await compartir(await buildXlsx(),nombreArch('Planilla_SanSebastian','xlsx'),st);}
+  catch(e){st.className='status err';st.textContent='No se pudo generar el Excel ('+(e&&e.message||'error')+').';}
+};
+
+/* ---- Planilla estadístico mensual ---- */
+S.cfg=S.cfg||{tasaTdc:1000,tasaBus:6000};
+$('tasaTdc').value=S.cfg.tasaTdc;$('tasaBus').value=S.cfg.tasaBus;
+$('tasaTdc').oninput=e=>{S.cfg.tasaTdc=num(e.target.value);save();recalc();};
+$('tasaBus').oninput=e=>{S.cfg.tasaBus=num(e.target.value);save();recalc();};
+const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function fechaCorta(){if(!S.fecha)return'';const [y,m,d]=S.fecha.split('-');return d+'-'+MESES[num(m)-1];}
+function planRows(){
+  const {e:E,s:Sa}=window._C;const cfg=S.cfg||{tasaTdc:1000,tasaBus:6000};
+  const r=(label,f,money)=>({label,e:f(E),s:f(Sa),money});
+  return [
+    {h:true,label:'',cond:''},
+    r('VEHICULOS DE CARGA (TAA)',x=>x.camArgV),
+    r('VEHICULOS DE CARGA (TDC)',x=>x.camChi),
+    r('VEHICULOS DE PASAJEROS (TAA)',x=>x.arg.n),
+    r('VEHICULOS DE PASAJEROS (CHL)',x=>x.chi.n),
+    r('VEHICULOS PARTICULARES (AUTOS / MOTOS)',x=>x.vAuto),
+    {h:true,label:'MOV CANT PASAJEROS',cond:'CONDICION'},
+    r('CANTIDAD TRIPULANTES (TAA)',x=>x.camArgP+x.arg.t),
+    r('CANTIDAD TRIPULANTES (CHL)',x=>x.camChiP+x.chi.t),
+    r('CANTIDAD DE PASAJEROS (MICROS / OMNIBUS) (TAA)',x=>x.arg.p),
+    r('CANTIDAD DE PASAJEROS CHL',x=>x.chi.p),
+    r('VEHICULOS PARTICULARES (AUTOS / MOTOS)',x=>x.pAuto),
+    r('PEATONES',x=>x.pOtros),
+    {h:true,label:'TASAS',cond:'CONDICION'},
+    r('TRANSPORTES DE CARGA',x=>x.camChi*cfg.tasaTdc,true),
+    r('TRANSPORTES DE PASAJEROS',x=>x.chi.n*cfg.tasaBus,true)
+  ];
+}
+const money=v=>'$ '+v.toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function renderPlan(){
+  if(!window._C||!$('planTable'))return;
+  const fc=fechaCorta();let html='';
+  planRows().forEach(r=>{
+    if(r.h){html+=`<tr><th style="text-align:left">${r.label}</th><th>${r.cond}</th><th>${fc}</th></tr>`;return;}
+    html+=`<tr><td class="l" rowspan="2">${r.label}</td><td style="font-size:12px;font-weight:700">INGRESOS</td><td><b>${r.money?money(r.e):r.e}</b></td></tr>
+           <tr><td style="font-size:12px;font-weight:700">EGRESOS</td><td><b>${r.money?money(r.s):r.s}</b></td></tr>`;
+  });
+  $('planTable').innerHTML=html;
+}
+const _recalc=recalc;recalc=function(){_recalc();renderPlan();};
+
+$('btnCol').onclick=async()=>{
+  const fc=fechaCorta(),vals=[];
+  planRows().forEach(r=>{if(r.h)vals.push(fc);else vals.push(r.e,r.s);});
+  const st=$('stPlan');
+  try{await navigator.clipboard.writeText(vals.join('\n'));st.className='status ok';st.textContent='✓ Columna copiada ('+vals.length+' celdas). Pegala en la celda de la fecha.';}
+  catch(e){st.className='status';const out=$('txtOut');st.textContent='No se pudo copiar automático: seleccioná los valores del recuadro de la sección 5 y copialos.';out.hidden=false;out.textContent=vals.join('\n');}
+};
+
+async function buildXlsx(){
+  const wb=new ExcelJS.Workbook();const fc=fechaCorta();
+  const thin={style:'thin',color:{argb:'FF000000'}};const B={top:thin,left:thin,bottom:thin,right:thin};
+  const grey={type:'pattern',pattern:'solid',fgColor:{argb:'FFD9D9D9'}};
+  const ws=wb.addWorksheet('Planilla diaria');
+  ws.columns=[{width:48},{width:14},{width:16}];
+  let row=1;
+  planRows().forEach(r=>{
+    if(r.h){
+      const x=ws.getRow(row);x.values=[r.label,r.cond,fc];
+      x.eachCell({includeEmpty:true},c=>{c.font={bold:true};c.alignment={horizontal:'center',vertical:'middle'};c.border=B;c.fill=grey;});
+      row++;return;
+    }
+    const a=ws.getRow(row),b=ws.getRow(row+1);
+    a.values=[r.label,'INGRESOS',r.e];b.values=[null,'EGRESOS',r.s];
+    ws.mergeCells(row,1,row+1,1);
+    [a,b].forEach(x=>{for(let c=1;c<=3;c++){const cell=x.getCell(c);cell.border=B;cell.alignment={horizontal:'center',vertical:'middle',wrapText:true};}
+      x.getCell(2).font={bold:true,size:9};x.getCell(2).fill=grey;if(r.money)x.getCell(3).numFmt='"$" #,##0.00';});
+    row+=2;
+  });
+  // Hoja Gendarmería
+  const {e:E,s:Sa}=window._C;
+  const g=wb.addWorksheet('Gendarmería');
+  g.columns=[{width:14},{width:12},{width:12},{width:12},{width:12}];
+  g.mergeCells('A1:E1');g.getCell('A1').value='NÚMEROS PARA GENDARMERÍA';
+  g.mergeCells('A2:E2');g.getCell('A2').value='Paso San Sebastián (Ushuaia) · Fecha: '+fmtFecha(S.fecha);
+  const navy={type:'pattern',pattern:'solid',fgColor:{argb:'FF1F2A44'}},redF={type:'pattern',pattern:'solid',fgColor:{argb:'FFC62828'}};
+  ['A1','A2'].forEach(k=>{const c=g.getCell(k);c.fill=navy;c.font={bold:k==='A1',color:{argb:'FFFFFFFF'},size:k==='A1'?14:10};c.alignment={horizontal:'center'};});
+  g.mergeCells('B4:C4');g.mergeCells('D4:E4');g.getCell('B4').value='VEHÍCULOS';g.getCell('D4').value='PASAJEROS';
+  g.getRow(5).values=['','ENTRADA','SALIDA','ENTRADA','SALIDA'];
+  const data=[['AUTO',E.vAuto,Sa.vAuto,E.pAuto,Sa.pAuto],['BUS',E.vBus,Sa.vBus,E.pBus,Sa.pBus],['CAMIÓN',E.vCam,Sa.vCam,E.pCam,Sa.pCam],
+    ['OTROS',null,null,E.pOtros||null,Sa.pOtros||null],['TOTAL',E.vTot,Sa.vTot,E.total,Sa.total]];
+  data.forEach((d,i)=>g.getRow(6+i).values=d);
+  for(let r=4;r<=10;r++)for(let c=1;c<=5;c++){const cell=g.getRow(r).getCell(c);cell.border=B;cell.alignment={horizontal:c===1?'left':'center'};
+    if(r<=5){cell.fill=navy;cell.font={bold:true,color:{argb:'FFFFFFFF'}};}
+    else if(r===10){cell.fill=redF;cell.font={bold:true,color:{argb:'FFFFFFFF'}};}
+    else cell.font={bold:true};}
+  // Hoja ingresos/egresos
+  const ie=wb.addWorksheet('Ingresos-Egresos');
+  ie.columns=[{width:22},{width:14},{width:14}];
+  ie.addRows([['',"INGRESOS","EGRESOS"],['PASAJEROS',E.pax,Sa.pax],['TRIPULANTES',E.trip,Sa.trip],['VEHÍCULOS',E.vTot,Sa.vTot],[],
+    ['TOTAL PERSONAS',"PERSONAS"],['ENTRADA',E.total],['SALIDA',Sa.total],['TOTAL DEL DÍA',E.total+Sa.total]]);
+  [1,6].forEach(r=>ie.getRow(r).eachCell(c=>{c.fill=navy;c.font={bold:true,color:{argb:'FFFFFFFF'}};}));
+  ie.eachRow(r=>r.eachCell(c=>{c.border=B;}));
+  const buf=await wb.xlsx.writeBuffer();
+  return new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+$('btnXlsx').onclick=async()=>{
+  const st=$('stPlan');st.className='status';st.textContent='Generando Excel…';
+  try{
+    if(!window.ExcelJS)throw new Error('no cargó la librería de Excel');
+    const blob=await buildXlsx();
+    const name='Planilla_SanSebastian_'+fmtFecha(S.fecha).replace(/\//g,'-')+'.xlsx';
+    const dl=await (window.claude&&claude.use?claude.use('downloads'):null);
+    if(!dl){bajar(blob,name);st.className='status ok';st.textContent='✓ Excel descargado: '+name;return;}
+    await dl.save({filename:name,data:blob});st.className='status ok';st.textContent='✓ Excel listo: '+name;
+  }catch(e){st.className='status err';st.textContent='No se pudo generar el Excel ('+(e&&e.message||e&&e.code||'error')+').';}
+};
+
+
+/* ---- Instalar (PWA) ---- */
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+let installEvt=null;
+const instalada=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const esIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const btnI=$('btnInstall'),help=$('installHelp');
+if(!instalada())btnI.hidden=false;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;btnI.hidden=false;});
+window.addEventListener('appinstalled',()=>{btnI.hidden=true;help.hidden=false;help.textContent='✓ App instalada. Ya la podés abrir desde el escritorio o la pantalla de inicio.';});
+btnI.onclick=async()=>{
+  if(installEvt){installEvt.prompt();const r=await installEvt.userChoice;installEvt=null;if(r.outcome==='accepted')btnI.hidden=true;return;}
+  help.hidden=!help.hidden;
+  help.innerHTML=esIOS
+    ?'En iPhone/iPad: abrí esta página en <b>Safari</b>, tocá el botón <b>Compartir</b> (cuadrado con flecha) y elegí <b>"Agregar a pantalla de inicio"</b>.'
+    :'Si no aparece la ventana para instalar: en <b>Chrome o Edge</b> tocá el menú <b>⋮</b> (o <b>…</b>) y elegí <b>"Instalar app"</b> / <b>"Agregar a pantalla principal"</b>. En la compu también aparece un ícono de instalar a la derecha de la barra de direcciones.';
+};
+
+/* ---- Listado de tránsitos en PDF (Registros nacionales) ---- */
+let pdfLoad=null;
+function loadPdfjs(){
+  if(window.pdfjsLib)return Promise.resolve();
+  if(!pdfLoad)pdfLoad=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res();};
+    s.onerror=()=>{pdfLoad=null;rej(new Error('no se pudo cargar el lector de PDF; revisá la conexión'));};document.head.append(s);});
+  return pdfLoad;
+}
+// Devuelve el texto del PDF renglón por renglón
+async function lineasPdf(file){
+  await loadPdfjs();
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;const out=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const tc=await (await pdf.getPage(i)).getTextContent();const rows={};
+    tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it);});
+    Object.keys(rows).sort((a,b)=>b-a).forEach(y=>out.push(rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(it=>it.str.trim()).join(' ').replace(/\s+/g,' ')));
+  }
+  return out;
+}
+// Renglón del listado: Nro, Empresa, (Solicitud, Siglas), Matrícula, Dirección, Hora, Proc./Dest., Total
+function parseTransito(L){
+  const m=L.match(/^(\d+)\s+(.+?)\s+(ENTRADA|SALIDA)\b(.*?)\s(\d+)$/);if(!m)return null;
+  const tk=m[2].split(' ');const mat=tk.pop();
+  return {nro:+m[1],emp:tk.join(' ').toUpperCase(),mat,dir:m[3],tot:+m[5]};
+}
+function tipoTransito(emp){
+  if(/^PARTICULAR/.test(emp))return 'auto';
+  if(/^CAMINANTE/.test(emp))return 'cami';
+  if(/TRANSPORTE DE CARGA/.test(emp))return 'camChi';
+  if(/TRANSPORTE DE PASAJEROS/.test(emp))return 'busChi';
+  if(/^TRANSITO ARGENTINA/.test(emp))return /\bP$/.test(emp)?'busArg':'camArg';
+  return null;
+}
+// Las hojas se van sumando (en el celular se suelen subir de a una)
+function pdfEstado(){if(!S.pdf)S.pdf={reg:{},fecha:null,esperados:null,hojas:[]};return S.pdf;}
+async function cargarPdfs(files){
+  const st=$('stPdf');st.className='status';st.textContent='Leyendo PDF…';
+  try{
+    const P=pdfEstado();let raros=[];
+    for(const f of files){
+      const reg={};let fecha=null,esperados=null;
+      for(const L of await lineasPdf(f)){
+        const fm=L.match(/Fecha desde:\s*(\d{2})\/(\d{2})\/(\d{4})/);if(fm)fecha=fm[3]+'-'+fm[2]+'-'+fm[1];
+        const tm=L.match(/(\d+)\s+tránsitos en/i);if(tm)esperados=+tm[1];
+        const r=parseTransito(L);if(r)reg[r.nro]=r;
+      }
+      if(!Object.keys(reg).length){raros.push('“'+f.name+'” sin tránsitos');continue;}
+      // Si es de otro día, empieza un listado nuevo
+      if(fecha&&P.fecha&&fecha!==P.fecha){P.reg={};P.hojas=[];P.esperados=null;}
+      if(fecha)P.fecha=fecha;if(esperados)P.esperados=esperados;
+      Object.assign(P.reg,reg);if(!P.hojas.includes(f.name))P.hojas.push(f.name);
+    }
+    aplicarListado(raros);
+  }catch(e){st.className='status err';st.textContent='No pude leer el PDF ('+e.message+').';}
+}
+function aplicarListado(raros){
+  const P=pdfEstado();raros=raros||[];
+  const lista=Object.values(P.reg).sort((a,b)=>a.nro-b.nro);
+  if(!lista.length)throw new Error('no encontré tránsitos; ¿es el listado de Registros nacionales?');
+  // Conservar los tripulantes ya cargados de cada colectivo (por matrícula)
+  const prev={};['e','s'].forEach(sd=>['chi','arg'].forEach(o=>(S[sd].bus[o]||[]).forEach(b=>{if(b.m&&b.t!=='')prev[sd+'|'+b.m]=b.t;})));
+  const nueva=()=>({autos:0,camArg:0,camChi:0,cami:0,chi:[],arg:[],per:{sin:0,t7:0,t27:0,tdc:0,tdp:0}});const A={e:nueva(),s:nueva()};
+  lista.forEach(r=>{const sd=r.dir==='ENTRADA'?'e':'s',a=A[sd],t=tipoTransito(r.emp);
+    const bus=()=>({p:String(r.tot),t:prev[sd+'|'+r.mat]||'',m:r.mat});
+    // personas por compañía (lo mismo que muestra el S.I.Ca.M.): PARTICULAR=SIN, TAA camión=7, TAA colectivo=27, TDC, TDP
+    const per={auto:'sin',camArg:'t7',busArg:'t27',camChi:'tdc',busChi:'tdp'}[t];if(per)a.per[per]+=r.tot;
+    if(t==='auto')a.autos++;else if(t==='camArg')a.camArg++;else if(t==='camChi')a.camChi++;else if(t==='cami')a.cami+=r.tot;
+    else if(t==='busChi')a.chi.push(bus());else if(t==='busArg')a.arg.push(bus());
+    else raros.push(r.nro+' '+r.emp);});
+  ['e','s'].forEach(sd=>{const a=A[sd],x=S[sd];
+    x.autos=String(a.autos);x.camArg=String(a.camArg);x.camChi=String(a.camChi);x.cami=String(a.cami);x.bus={chi:a.chi,arg:a.arg};
+    Object.keys(a.per).forEach(k=>x[k]=String(a.per[k]));});
+  if(P.fecha){S.fecha=P.fecha;$('fecha').value=P.fecha;}
+  P.v=2;save();refreshInputs();buildBus();mostrarPdf(raros);
+}
+function mostrarPdf(raros){
+  const st=$('stPdf'),P=S.pdf;$('btnPdfReset').hidden=!(P&&P.hojas&&P.hojas.length);
+  if(!P||!P.hojas||!P.hojas.length){st.className='status';st.textContent='';return;}
+  const n=Object.keys(P.reg).length,faltan=P.esperados&&n<P.esperados?P.esperados-n:0;
+  const cnt=sd=>{const x=S[sd];return `${x.autos} autos · ${num(x.camArg)+num(x.camChi)} camiones · ${x.bus.chi.length+x.bus.arg.length} colectivos · ${x.cami} caminantes`;};
+  raros=raros||[];
+  st.className=(faltan||raros.length)?'status err':'status ok';
+  st.textContent=`${P.hojas.length} hoja${P.hojas.length>1?'s':''} cargada${P.hojas.length>1?'s':''} · ${n}${P.esperados?' de '+P.esperados:''} tránsitos${P.fecha?' del '+fmtFecha(P.fecha):''}. `+
+    (faltan?`⚠ Faltan ${faltan}: subí la hoja que falta y se suma. `:'✓ ')+(raros.length?'⚠ Sin clasificar: '+raros.join(', ')+'. ':'')+
+    `Entrada: ${cnt('e')}. Salida: ${cnt('s')}. Cargá los tripulantes de cada colectivo.`;
+}
+let pdfResetArmed=false;
+$('btnPdfReset').onclick=()=>{
+  const b=$('btnPdfReset');
+  if(!pdfResetArmed){pdfResetArmed=true;b.textContent='¿Seguro? tocá otra vez';setTimeout(()=>{pdfResetArmed=false;b.textContent='Borrar listado';},3500);return;}
+  pdfResetArmed=false;b.textContent='Borrar listado';S.pdf=null;save();mostrarPdf();
+  $('stPdf').className='status';$('stPdf').textContent='Listado borrado. Los números cargados quedan como están; podés subir el listado de nuevo.';
+};
+if(S.pdf&&S.pdf.reg&&Object.keys(S.pdf.reg).length&&S.pdf.v!==2){try{aplicarListado();}catch(e){mostrarPdf();}}else mostrarPdf();
+$('filePdf').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)cargarPdfs(fs);};
+// PDF recibidos desde el menú Compartir (Android, app instalada)
+(async()=>{
+  if(!/[?&]compartido=1/.test(location.search)||!('caches' in window))return;
+  history.replaceState(null,'',location.pathname);
+  try{
+    const c=await caches.open('compartidos-pdf');const ks=(await c.keys()).sort((a,b)=>+a.url.split('/').pop()-+b.url.split('/').pop());const fs=[];
+    for(const k of ks){const r=await c.match(k);const b=await r.blob();
+      fs.push(new File([b],decodeURIComponent(r.headers.get('X-Nombre')||'listado.pdf'),{type:b.type||'application/pdf'}));}
+    await caches.delete('compartidos-pdf');
+    if(fs.length){$('stPdf').scrollIntoView({behavior:'smooth',block:'center'});cargarPdfs(fs);}
+  }catch(e){const st=$('stPdf');st.className='status err';st.textContent='No pude recibir los PDF compartidos ('+e.message+').';}
+})();
+
+buildSicam();buildVeh();buildBus();
+</script>
+</body>
+</html>
