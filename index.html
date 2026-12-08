@@ -120,8 +120,11 @@ pre{white-space:pre-wrap;background:#f6f7f9;border:1px solid var(--line);border-
 
 <!-- 2. VEHÍCULOS -->
 <section class="card">
-  <h2>2 · Vehículos y caminantes <small>carga manual</small></h2>
+  <h2>2 · Vehículos y caminantes <small>carga manual o desde el listado PDF</small></h2>
   <div class="body">
+    <div class="row" style="margin-bottom:10px"><label style="display:inline-block;cursor:pointer;border:1px solid var(--navy);border-radius:8px;padding:8px 14px;font-weight:600;color:#fff;background:var(--navy)">📄 Cargar listado de tránsitos (PDF)<input type="file" accept=".pdf,application/pdf" multiple hidden id="filePdf"></label></div>
+    <div class="status" id="stPdf" style="margin:0 0 8px"></div>
+    <p class="note" style="margin-top:0">Subí juntas las hojas del listado de Registros nacionales (Consulta por fecha y paso). Completa vehículos, caminantes y colectivos: en cada colectivo pone el Total del PDF en Pasajeros y deja Tripulantes en blanco para cargarlo a mano. No toca los números de las fotos del S.I.Ca.M.</p>
     <table class="mini">
       <thead><tr><th style="text-align:left">Concepto</th><th>Entrada</th><th>Salida</th></tr></thead>
       <tbody id="vehBody"></tbody>
@@ -255,7 +258,7 @@ function buildBus(){
     t.innerHTML=`<thead><tr><th>#</th><th>Pasajeros<br><small style="font-weight:400">(con tripulantes)</small></th><th>Tripulantes</th></tr></thead>`;
     const tb=document.createElement('tbody');
     list.forEach((b,ix)=>{
-      const tr=document.createElement('tr');tr.innerHTML=`<td>${ix+1}</td><td></td><td></td>`;
+      const tr=document.createElement('tr');tr.innerHTML=`<td>${ix+1}${b.m?`<br><small style="color:var(--mute)">${b.m}</small>`:''}</td><td></td><td></td>`;
       ['p','t'].forEach((f,j)=>{const i=document.createElement('input');i.type='number';i.min=0;i.className='n';i.inputMode='numeric';i.value=b[f];
         i.oninput=()=>{b[f]=i.value;save();recalc();};tr.children[j+1].append(i);});
       tb.append(tr);
@@ -787,6 +790,71 @@ async function cargarDocx(file,sideHint){
 }
 const esDocx=f=>f&&(/\.docx$/i.test(f.name)||f.type==='application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 $('fileDocx').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)cargarDocx(f);};
+
+/* ---- Listado de tránsitos en PDF (Registros nacionales) ---- */
+let pdfLoad=null;
+function loadPdfjs(){
+  if(window.pdfjsLib)return Promise.resolve();
+  if(!pdfLoad)pdfLoad=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+    s.onload=()=>{pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res();};
+    s.onerror=()=>{pdfLoad=null;rej(new Error('no se pudo cargar el lector de PDF; revisá la conexión'));};document.head.append(s);});
+  return pdfLoad;
+}
+// Devuelve el texto del PDF renglón por renglón
+async function lineasPdf(file){
+  await loadPdfjs();
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;const out=[];
+  for(let i=1;i<=pdf.numPages;i++){
+    const tc=await (await pdf.getPage(i)).getTextContent();const rows={};
+    tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it);});
+    Object.keys(rows).sort((a,b)=>b-a).forEach(y=>out.push(rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(it=>it.str.trim()).join(' ').replace(/\s+/g,' ')));
+  }
+  return out;
+}
+// Renglón del listado: Nro, Empresa, (Solicitud, Siglas), Matrícula, Dirección, Hora, Proc./Dest., Total
+function parseTransito(L){
+  const m=L.match(/^(\d+)\s+(.+?)\s+(ENTRADA|SALIDA)\b(.*?)\s(\d+)$/);if(!m)return null;
+  const tk=m[2].split(' ');const mat=tk.pop();
+  return {nro:+m[1],emp:tk.join(' ').toUpperCase(),mat,dir:m[3],tot:+m[5]};
+}
+function tipoTransito(emp){
+  if(/^PARTICULAR/.test(emp))return 'auto';
+  if(/^CAMINANTE/.test(emp))return 'cami';
+  if(/TRANSPORTE DE CARGA/.test(emp))return 'camChi';
+  if(/TRANSPORTE DE PASAJEROS/.test(emp))return 'busChi';
+  if(/^TRANSITO ARGENTINA/.test(emp))return /\bP$/.test(emp)?'busArg':'camArg';
+  return null;
+}
+async function cargarPdfs(files){
+  const st=$('stPdf');st.className='status';st.textContent='Leyendo PDF…';
+  try{
+    const reg={};let fecha=null,esperados=null,raros=[];
+    for(const f of files){
+      for(const L of await lineasPdf(f)){
+        const fm=L.match(/Fecha desde:\s*(\d{2})\/(\d{2})\/(\d{4})/);if(fm)fecha=fm[3]+'-'+fm[2]+'-'+fm[1];
+        const tm=L.match(/(\d+)\s+tránsitos en/i);if(tm)esperados=+tm[1];
+        const r=parseTransito(L);if(r)reg[r.nro]=r;
+      }
+    }
+    const lista=Object.values(reg).sort((a,b)=>a.nro-b.nro);
+    if(!lista.length)throw new Error('no encontré tránsitos; ¿es el listado de Registros nacionales?');
+    const nueva=()=>({autos:0,camArg:0,camChi:0,cami:0,chi:[],arg:[]});const A={e:nueva(),s:nueva()};
+    lista.forEach(r=>{const a=A[r.dir==='ENTRADA'?'e':'s'],t=tipoTransito(r.emp);
+      if(t==='auto')a.autos++;else if(t==='camArg')a.camArg++;else if(t==='camChi')a.camChi++;else if(t==='cami')a.cami+=r.tot;
+      else if(t==='busChi')a.chi.push({p:String(r.tot),t:'',m:r.mat});else if(t==='busArg')a.arg.push({p:String(r.tot),t:'',m:r.mat});
+      else raros.push(r.nro+' '+r.emp);});
+    ['e','s'].forEach(sd=>{const a=A[sd],x=S[sd];
+      x.autos=String(a.autos);x.camArg=String(a.camArg);x.camChi=String(a.camChi);x.cami=String(a.cami);x.bus={chi:a.chi,arg:a.arg};});
+    if(fecha){S.fecha=fecha;$('fecha').value=fecha;}
+    save();refreshInputs();buildBus();
+    const faltan=esperados&&lista.length<esperados?esperados-lista.length:0;
+    const res=sd=>{const a=A[sd];return `${a.autos} autos · ${a.camArg+a.camChi} camiones · ${a.chi.length+a.arg.length} colectivos · ${a.cami} caminantes`;};
+    st.className=(faltan||raros.length)?'status err':'status ok';
+    st.textContent=(faltan?`⚠ Faltan ${faltan} tránsitos de ${esperados}: ¿subiste todas las hojas? `:'')+(raros.length?'⚠ Sin clasificar: '+raros.join(', ')+'. ':'')+
+      `✓ ${lista.length} tránsitos${fecha?' del '+fmtFecha(fecha):''}. Entrada: ${res('e')}. Salida: ${res('s')}. Cargá los tripulantes de cada colectivo.`;
+  }catch(e){st.className='status err';st.textContent='No pude leer el PDF ('+e.message+').';}
+}
+$('filePdf').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)cargarPdfs(fs);};
 
 buildSicam();buildVeh();buildBus();
 </script>
