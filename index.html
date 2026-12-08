@@ -855,6 +855,18 @@ async function cargarPdfs(files){
   }catch(e){st.className='status err';st.textContent='No pude leer el PDF ('+e.message+').';}
 }
 $('filePdf').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)cargarPdfs(fs);};
+// PDF recibidos desde el menú Compartir (Android, app instalada)
+(async()=>{
+  if(!/[?&]compartido=1/.test(location.search)||!('caches' in window))return;
+  history.replaceState(null,'',location.pathname);
+  try{
+    const c=await caches.open('compartidos');const ks=(await c.keys()).sort((a,b)=>+a.url.split('/').pop()-+b.url.split('/').pop());const fs=[];
+    for(const k of ks){const r=await c.match(k);const b=await r.blob();
+      fs.push(new File([b],decodeURIComponent(r.headers.get('X-Nombre')||'listado.pdf'),{type:b.type||'application/pdf'}));}
+    await caches.delete('compartidos');
+    if(fs.length){$('stPdf').scrollIntoView({behavior:'smooth',block:'center'});cargarPdfs(fs);}
+  }catch(e){const st=$('stPdf');st.className='status err';st.textContent='No pude recibir los PDF compartidos ('+e.message+').';}
+})();
 
 buildSicam();buildVeh();buildBus();
 </script>

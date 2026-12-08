@@ -1,5 +1,6 @@
 // Service worker: permite instalar la app y abrirla sin conexión.
-const CACHE = 'numeros-ss-v8';
+const CACHE = 'numeros-ss-v9';
+const SHARE = 'compartidos';
 const LOCAL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const CDN = [
   'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
@@ -15,11 +16,27 @@ self.addEventListener('install', e => {
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== SHARE).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 self.addEventListener('fetch', e => {
   const req = e.request;
+  // PDF compartidos desde otra app (menú Compartir de Android): se guardan y se abre la app para leerlos.
+  if (req.method === 'POST' && new URL(req.url).pathname.endsWith('/compartir')) {
+    e.respondWith((async () => {
+      try {
+        const fd = await req.formData();
+        const fs = fd.getAll('archivos').filter(f => f && f.size);
+        await caches.delete(SHARE);
+        const c = await caches.open(SHARE);
+        await Promise.all(fs.map((f, i) => c.put('./compartido/' + i, new Response(f, {
+          headers: {'Content-Type': f.type || 'application/pdf', 'X-Nombre': encodeURIComponent(f.name || ('hoja' + (i + 1) + '.pdf'))}
+        }))));
+      } catch (_) {}
+      return Response.redirect('./?compartido=1', 303);
+    })());
+    return;
+  }
   if (req.method !== 'GET' || req.url.includes('api.anthropic.com')) return;
   // La página: primero la red (para tener siempre la última versión), si no hay conexión, la copia guardada.
   if (req.mode === 'navigate') {
