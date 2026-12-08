@@ -80,7 +80,8 @@ pre{white-space:pre-wrap;background:#f6f7f9;border:1px solid var(--line);border-
 <body>
 <header>
   <h1>Números del día · Paso San Sebastián</h1>
-  <div class="sub">Fecha <input type="date" id="fecha"> <button class="sec" id="btnReset" style="padding:4px 10px;font-size:13px">Nuevo día (borrar)</button> <button class="red" id="btnInstall" hidden style="padding:4px 12px;font-size:13px;border-color:#fff">⬇ Instalar app</button></div>
+  <div class="sub">Fecha <input type="date" id="fecha"> <button class="sec" id="btnReset" style="padding:4px 10px;font-size:13px">Nuevo día (borrar)</button>
+    <span id="fechaAsk" hidden style="background:#fff;color:var(--ink);border-radius:8px;padding:4px 8px;font-size:13px">¿Empezar de cero con esta fecha? <button class="red" id="fechaSi" style="padding:3px 10px;font-size:13px">Sí, borrar todo</button> <button class="sec" id="fechaNo" style="padding:3px 10px;font-size:13px">No, solo cambiar la fecha</button></span> <button class="red" id="btnInstall" hidden style="padding:4px 12px;font-size:13px;border-color:#fff">⬇ Instalar app</button></div>
   <div id="installHelp" hidden style="margin-top:8px;font-size:13px;background:#fff;color:var(--ink);border-radius:8px;padding:8px 10px"></div>
 </header>
 <main>
@@ -342,14 +343,28 @@ function miniBox(title,rows){
 function fmtFecha(f){if(!f)return'';const [y,m,d]=f.split('-');return `${d}/${m}/${y}`;}
 
 /* ---- Fecha / reset ---- */
-$('fecha').value=S.fecha;$('fecha').onchange=e=>{S.fecha=e.target.value;save();recalc();};
+// Borra todo (fotos, PDF del listado, colectivos y vehículos) para empezar un día nuevo
+function resetTodo(fecha){
+  S={fecha:fecha||hoy(),e:blankSide(),s:blankSide(),cfg:S.cfg};save();
+  $('fecha').value=S.fecha;
+  ['e','s'].forEach(sd=>{$('drop-'+sd).querySelectorAll('img').forEach(i=>i.remove());$('st-'+sd).textContent='';});
+  refreshInputs();buildBus();
+  if(typeof mostrarPdf==='function')mostrarPdf();
+}
+$('fecha').value=S.fecha;
+$('fecha').onchange=e=>{
+  const nueva=e.target.value,vieja=S.fecha;if(!nueva||nueva===vieja)return;
+  const hayDatos=JSON.stringify([S.e,S.s])!==JSON.stringify([blankSide(),blankSide()])||(S.pdf&&S.pdf.hojas&&S.pdf.hojas.length);
+  if(!hayDatos){S.fecha=nueva;save();recalc();return;}
+  const ask=$('fechaAsk');ask.hidden=false;
+  $('fechaSi').onclick=()=>{ask.hidden=true;resetTodo(nueva);};
+  $('fechaNo').onclick=()=>{ask.hidden=true;S.fecha=nueva;save();recalc();};
+};
 let resetArmed=false;
 $('btnReset').onclick=()=>{
   if(!resetArmed){resetArmed=true;$('btnReset').textContent='¿Seguro? tocá otra vez';setTimeout(()=>{resetArmed=false;$('btnReset').textContent='Nuevo día (borrar)';},3500);return;}
-  S={fecha:hoy(),e:blankSide(),s:blankSide(),cfg:S.cfg};save();
-  $('fecha').value=S.fecha;resetArmed=false;$('btnReset').textContent='Nuevo día (borrar)';
-  ['e','s'].forEach(sd=>{$('drop-'+sd).querySelectorAll('img').forEach(i=>i.remove());$('st-'+sd).textContent='';});
-  refreshInputs();buildBus();
+  resetArmed=false;$('btnReset').textContent='Nuevo día (borrar)';$('fechaAsk').hidden=true;
+  resetTodo(hoy());
 };
 
 /* ---- Fotos + lectura ---- */

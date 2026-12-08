@@ -1,5 +1,5 @@
 // Service worker: permite instalar la app y abrirla sin conexión.
-const CACHE = 'numeros-ss-v12';
+const CACHE = 'numeros-ss-v13';
 const SHARE = 'compartidos';
 const LOCAL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 const CDN = [
